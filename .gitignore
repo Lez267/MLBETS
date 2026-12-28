@@ -1,0 +1,11 @@
+.vercel
+
+# Scripts de prueba y parches locales (algunos llevan claves de API)
+/*.js
+!/sw.js
+/*.py
+/*.sh
+/*.png
+/test_odds.json
+/index_backup.html
+/css_patch.css

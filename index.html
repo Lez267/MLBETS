@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<meta content="MLBET — Análisis avanzado de apuestas MLB con modelos matemáticos Elo, Poisson y Logístico. Datos en tiempo real de MLB Stats API y The Odds API." name="description"/>
+<meta content="MLBET" name="author"/>
+<meta content="noindex, nofollow" name="robots"/>
+<!-- Open Graph -->
+<meta content="MLBET ⚾" property="og:title"/>
+<meta content="Dashboard de análisis avanzado de apuestas MLB con IA matemática. Modelos Elo, Poisson y Logístico." property="og:description"/>
+<meta content="website" property="og:type"/>
+<meta content="es_MX" property="og:locale"/>
+<title>MLBET</title>
+<!-- Favicon -->
+<link rel="icon" type="image/png" href="assets/favicon.png" />
+<!-- Google Fonts: Inter -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<!-- Stylesheet -->
+<link href="index.css?v=32" rel="stylesheet"/>
+<link href="css/history.css?v=3" rel="stylesheet"/>
+<!-- PWA Meta Tags -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1a1a2e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MLBET">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/iconoapp.png">
+</head>
+<body>
+<!-- ═══════════════════════════════════════════ -->
+<!-- HEADER                                      -->
+<!-- ═══════════════════════════════════════════ -->
+<header id="app-header">
+<div id="header-left">
+<h1 id="app-title">
+  <img src="assets/logo.png" alt="MLBET Logo" class="header-logo" onerror="this.style.display='none'"> 
+</h1>
+</div>
+<div id="header-center">
+<div id="date-selector">
+<button aria-label="Día anterior" class="date-nav-btn" id="date-prev">‹</button>
+<input aria-label="Seleccionar fecha" id="date-input" type="date"/>
+<button aria-label="Día siguiente" class="date-nav-btn" id="date-next">›</button>
+</div>
+</div>
+<div id="header-right">
+<div id="api-key-group">
+<label class="sr-only" for="odds-api-key">Odds API Key</label>
+<input autocomplete="off" id="odds-api-key" placeholder="Odds API Key" spellcheck="false" type="password"/>
+<button aria-label="Guardar API Key" class="btn-small" id="save-api-key">Guardar</button>
+</div>
+<div id="connection-status">
+<span class="status-dot disconnected" id="status-dot"></span>
+<span id="status-text">Sin conexión</span>
+</div>
+</div>
+</header>
+<!-- ═══════════════════════════════════════════ -->
+<!-- ═══════════════════════════════════════════ -->
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- GLOBAL NAVIGATION TABS                      -->
+<!-- ═══════════════════════════════════════════ -->
+<nav class="global-tabs" id="global-tabs-nav">
+<button class="global-tab-btn active" onclick="if(typeof UI !== 'undefined') UI.switchGlobalView('principal')"><span class="tab-icon">🔥</span><span class="tab-label">Principal</span></button>
+<button class="global-tab-btn" onclick="if(typeof UI !== 'undefined') UI.switchGlobalView('top-picks')"><span class="tab-icon">🏆</span><span class="tab-label">Top Picks</span></button>
+<button class="global-tab-btn" onclick="if(typeof UI !== 'undefined') UI.switchGlobalView('top-bets')"><span class="tab-icon">🎯</span><span class="tab-label">Top Bets</span></button>
+<button class="global-tab-btn" onclick="if(typeof UI !== 'undefined') UI.switchGlobalView('partidos')"><span class="tab-icon">📅</span><span class="tab-label">Partidos</span></button>
+<button class="global-tab-btn" onclick="if(typeof UI !== 'undefined') UI.switchGlobalView('history')"><span class="tab-icon">🕰️</span><span class="tab-label">Historial</span></button>
+</nav>
+<!-- ═══════════════════════════════════════════ -->
+<!-- MAIN LAYOUT                                 -->
+<!-- ═══════════════════════════════════════════ -->
+<main id="main-content">
+<div id="views-container">
+
+<div class="global-view" id="view-top-picks" style="display:none;">
+<!-- ═══════════════════════════════════════════ -->
+<!-- TOP PICKS BANNER                            -->
+<!-- ═══════════════════════════════════════════ -->
+<section id="top-picks-banner">
+<h2 id="top-picks-title">🏆 Top Picks del Día</h2>
+<div id="top-picks-scroll">
+<!-- Dynamic: top pick cards rendered here -->
+<!-- Loading skeleton placeholders -->
+<div class="top-pick-skeleton skeleton-shimmer"></div>
+<div class="top-pick-skeleton skeleton-shimmer"></div>
+<div class="top-pick-skeleton skeleton-shimmer"></div>
+<div class="top-pick-skeleton skeleton-shimmer"></div>
+<div class="top-pick-skeleton skeleton-shimmer"></div>
+</div>
+</section>
+</div>
+
+<div class="global-view active" id="view-principal"><div id="parlays-container"></div></div>
+<div class="global-view" id="view-top-bets" style="display:none;"><div id="top-bets-container"></div></div>
+<div class="global-view" id="view-partidos" style="display:none;">
+<div id="games-filter">
+<button class="filter-tab active" data-filter="all">Todos</button>
+<button class="filter-tab" data-filter="live">En Vivo 🔴</button>
+<button class="filter-tab" data-filter="pregame">Próximos</button>
+<button class="filter-tab" data-filter="final">Final</button>
+</div>
+<div id="games-list">
+<!-- Dynamic: game cards rendered here by JS -->
+<!-- Example structure (rendered by JS):
+        <div class="game-card" data-game-id="" data-status="pregame">
+          <div class="game-card-header">
+            <span class="game-time">7:10 PM ET</span>
+            <span class="game-status-badge pregame">Pregame</span>
+          </div>
+          <div class="game-card-teams">
+            <div class="game-team away">
+              <span class="team-logo">NYY</span>
+              <span class="team-name">Yankees</span>
+              <span class="team-record">(45-30)</span>
+              <span class="team-score"></span>
+            </div>
+            <span class="at-symbol">@</span>
+            <div class="game-team home">
+              <span class="team-logo">BOS</span>
+              <span class="team-name">Red Sox</span>
+              <span class="team-record">(38-37)</span>
+              <span class="team-score"></span>
+            </div>
+          </div>
+          <div class="game-card-prediction">
+            <div class="prediction-bar">
+              <div class="prediction-fill away" style="width: 55%;">55%</div>
+              <div class="prediction-fill home" style="width: 45%;">45%</div>
+            </div>
+          </div>
+        </div>
+        -->
+<!-- Loading skeletons -->
+<div class="game-card-skeleton skeleton-shimmer"></div>
+<div class="game-card-skeleton skeleton-shimmer"></div>
+<div class="game-card-skeleton skeleton-shimmer"></div>
+<div class="game-card-skeleton skeleton-shimmer"></div>
+<div class="game-card-skeleton skeleton-shimmer"></div>
+<div class="game-card-skeleton skeleton-shimmer"></div>
+</div>
+</div>
+
+<div class="global-view" id="view-history" style="display:none; padding: 24px;">
+  <div class="global-dashboard-header">
+    <h2 class="dashboard-title">Historial de Apuestas</h2>
+    <p class="dashboard-subtitle">Resultados de tus selecciones (Últimas 24 hrs)</p>
+  </div>
+  <div class="detail-tabs" style="justify-content: center; margin-bottom: 24px;">
+    <button class="tab-btn active" data-tab="history-won" onclick="UI.showHistoryTab('history-won')">🏆 Ganados</button>
+    <button class="tab-btn" data-tab="history-lost" onclick="UI.showHistoryTab('history-lost')">❌ Perdidos</button>
+  </div>
+  <div id="tab-history-won" class="history-panel active" style="display:block;">
+    <div id="history-won-container" class="dashboard-grid"></div>
+  </div>
+  <div id="tab-history-lost" class="history-panel" style="display:none;">
+    <div id="history-lost-container" class="dashboard-grid"></div>
+  </div>
+</div>
+</div><section class="global-view" id="game-detail" style="display:none;"><button class="btn-small" id="back-to-partidos-btn" onclick="if(typeof UI !== 'undefined') UI.switchGlobalView('partidos')" style="margin-bottom: 20px;">← Volver a Partidos</button>
+<!-- Empty State -->
+<div id="detail-empty-state" style="display:none;">
+<div class="empty-icon">⚾</div>
+<h2>Selecciona un partido</h2>
+<p>Elige un juego de la lista para ver el análisis completo</p>
+</div>
+<!-- Game Detail Content (hidden by default) -->
+<div id="detail-content" style="display:none;">
+<!-- ── Matchup Header ── -->
+<div id="matchup-header">
+<div class="matchup-team" id="matchup-away">
+<div class="matchup-logo" id="away-logo">NYY</div>
+<div class="matchup-info">
+<span class="matchup-name" id="away-name">—</span>
+<span class="matchup-record" id="away-record">—</span>
+</div>
+<div class="matchup-score" id="away-score-display"></div>
+</div>
+<div id="matchup-center">
+<div id="matchup-vs">VS</div>
+<div id="matchup-time">—</div>
+<div id="matchup-venue">—</div>
+<div id="matchup-weather-brief">—</div>
+<div class="inning-indicator" id="matchup-inning" style="display:none;">
+<span id="inning-half"></span>
+<span id="inning-number"></span>
+</div>
+</div>
+<div class="matchup-team" id="matchup-home">
+<div class="matchup-score" id="home-score-display"></div>
+<div class="matchup-info">
+<span class="matchup-name" id="home-name">—</span>
+<span class="matchup-record" id="home-record">—</span>
+</div>
+<div class="matchup-logo" id="home-logo">BOS</div>
+</div>
+</div>
+<!-- ── Detail Tab Navigation ── -->
+<nav id="detail-tabs">
+<button class="tab-btn active" data-tab="analysis">📊 Análisis</button>
+<button class="tab-btn" data-tab="models">🧮 Modelos</button>
+<button class="tab-btn" data-tab="bets">🎯 Apuestas</button>
+<button class="tab-btn" data-tab="live">🔴 En Vivo</button>
+<button class="tab-btn" data-tab="h2h">⚔️ H2H</button>
+</nav>
+<!-- ════════════════════════════════════════ -->
+<!-- TAB: Analysis                            -->
+<!-- ════════════════════════════════════════ -->
+<div class="tab-panel active" id="tab-analysis">
+<!-- Weather & Park -->
+<div class="analysis-row" id="weather-park-section">
+<div class="info-card" id="weather-card">
+<h3>🌤️ Clima</h3>
+<div id="weather-data">
+<div class="weather-main">
+<span class="weather-value" id="weather-temp">—°F</span>
+<span class="weather-label" id="weather-condition">—</span>
+</div>
+<div class="weather-details">
+<div class="weather-detail-item">
+<span class="detail-label">Viento</span>
+<span class="detail-value" id="weather-wind">— mph</span>
+</div>
+<div class="weather-detail-item">
+<span class="detail-label">Dirección</span>
+<span class="detail-value" id="weather-wind-dir">—</span>
+</div>
+<div class="weather-detail-item">
+<span class="detail-label">Humedad</span>
+<span class="detail-value" id="weather-humidity">—%</span>
+</div>
+</div>
+</div>
+</div>
+<div class="info-card" id="park-card">
+<h3>🏟️ Estadio</h3>
+<div id="park-data">
+<div class="park-name-display">
+<span id="park-name">—</span>
+</div>
+<div class="park-details">
+<div class="park-detail-item">
+<span class="detail-label">Park Factor</span>
+<span class="detail-value" id="park-factor">—</span>
+</div>
+<div class="park-detail-item">
+<span class="detail-label">LF</span>
+<span class="detail-value" id="park-lf">— ft</span>
+</div>
+<div class="park-detail-item">
+<span class="detail-label">CF</span>
+<span class="detail-value" id="park-cf">— ft</span>
+</div>
+<div class="park-detail-item">
+<span class="detail-label">RF</span>
+<span class="detail-value" id="park-rf">— ft</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Pitcher Matchup -->
+<div class="analysis-card" id="pitcher-matchup">
+<h3>⚾ Duelo de Pitchers</h3>
+<div class="pitcher-comparison">
+<div class="pitcher-side" id="away-pitcher">
+<div class="pitcher-name" id="away-pitcher-name">—</div>
+<div class="pitcher-role">Abridor Visitante</div>
+<div class="pitcher-stats-grid">
+<div class="pitcher-stat">
+<span class="stat-label">ERA</span>
+<span class="stat-value" id="away-p-era">—</span>
+</div>
+<div class="pitcher-stat">
+<span class="stat-label">FIP</span>
+<span class="stat-value" id="away-p-fip">—</span>
+</div>
+<div class="pitcher-stat">
+<span class="stat-label">WHIP</span>
+<span class="stat-value" id="away-p-whip">—</span>
+</div>
+<div class="pitcher-stat">
+<span class="stat-label">K/9</span>
+<span class="stat-value" id="away-p-k9">—</span>
+</div>
+<div class="pitcher-stat">
+<span class="stat-label">Récord</span>
+<span class="stat-value" id="away-p-record">—</span>
+</div>
+<div class="pitcher-stat">
+<span class="stat-label">IP</span>
+<span class="stat-value" id="away-p-ip">—</span>
+</div>
+</div>
+<div class="pitcher-last-starts">
+<span class="last-starts-label">Últimas 3 Aperturas</span>
+<div class="last-starts-list" id="away-pitcher-last3">
+<!-- Dynamic: last 3 start summaries -->
+</div>
+</div>
+</div>
+<div class="vs-divider">
+<span>VS</span>
+</div>
+<div class="pitcher-side" id="home-pitcher">
+<div class="pitcher-name" id="home-pitcher-name">—</div>
+<div class="pitcher-role">Abridor Local</div>
+<div class="pitcher-stats-grid">
+<div class="pitcher-stat">
+<span class="stat-label">ERA</span>
+<span class="stat-value" id="home-p-era">—</span>
+</div>
+<div class="pitcher-stat">
+<span class="stat-label">FIP</span>
+<span class="stat-value" id="home-p-fip">—</span>
+</div>
+<div class="pitcher-stat">
+<span class="stat-label">WHIP</span>
+<span class="stat-value" id="home-p-whip">—</span>
+</div>
+<div class="pitcher-stat">
+<span class="stat-label">K/9</span>
+<span class="stat-value" id="home-p-k9">—</span>
+</div>
+<div class="pitcher-stat">
+<span class="stat-label">Récord</span>
+<span class="stat-value" id="home-p-record">—</span>
+</div>
+<div class="pitcher-stat">
+<span class="stat-label">IP</span>
+<span class="stat-value" id="home-p-ip">—</span>
+</div>
+</div>
+<div class="pitcher-last-starts">
+<span class="last-starts-label">Últimas 3 Aperturas</span>
+<div class="last-starts-list" id="home-pitcher-last3">
+<!-- Dynamic: last 3 start summaries -->
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Team Stats Comparison -->
+<div class="analysis-card" id="team-stats">
+<h3>📈 Estadísticas de Equipos</h3>
+<div id="stats-comparison">
+<div class="stat-comparison-row" data-stat="avg">
+<span class="comp-value comp-away" id="comp-away-avg">—</span>
+<div class="comp-bar-container">
+<span class="comp-label">AVG</span>
+<div class="comp-bar">
+<div class="comp-fill away" id="bar-away-avg" style="width:50%;"></div>
+<div class="comp-fill home" id="bar-home-avg" style="width:50%;"></div>
+</div>
+</div>
+<span class="comp-value comp-home" id="comp-home-avg">—</span>
+</div>
+<div class="stat-comparison-row" data-stat="ops">
+<span class="comp-value comp-away" id="comp-away-ops">—</span>
+<div class="comp-bar-container">
+<span class="comp-label">OPS</span>
+<div class="comp-bar">
+<div class="comp-fill away" id="bar-away-ops" style="width:50%;"></div>
+<div class="comp-fill home" id="bar-home-ops" style="width:50%;"></div>
+</div>
+</div>
+<span class="comp-value comp-home" id="comp-home-ops">—</span>
+</div>
+<div class="stat-comparison-row" data-stat="era">
+<span class="comp-value comp-away" id="comp-away-era">—</span>
+<div class="comp-bar-container">
+<span class="comp-label">ERA</span>
+<div class="comp-bar">
+<div class="comp-fill away" id="bar-away-era" style="width:50%;"></div>
+<div class="comp-fill home" id="bar-home-era" style="width:50%;"></div>
+</div>
+</div>
+<span class="comp-value comp-home" id="comp-home-era">—</span>
+</div>
+<div class="stat-comparison-row" data-stat="whip">
+<span class="comp-value comp-away" id="comp-away-whip">—</span>
+<div class="comp-bar-container">
+<span class="comp-label">WHIP</span>
+<div class="comp-bar">
+<div class="comp-fill away" id="bar-away-whip" style="width:50%;"></div>
+<div class="comp-fill home" id="bar-home-whip" style="width:50%;"></div>
+</div>
+</div>
+<span class="comp-value comp-home" id="comp-home-whip">—</span>
+</div>
+<div class="stat-comparison-row" data-stat="rpg">
+<span class="comp-value comp-away" id="comp-away-rpg">—</span>
+<div class="comp-bar-container">
+<span class="comp-label">Runs/G</span>
+<div class="comp-bar">
+<div class="comp-fill away" id="bar-away-rpg" style="width:50%;"></div>
+<div class="comp-fill home" id="bar-home-rpg" style="width:50%;"></div>
+</div>
+</div>
+<span class="comp-value comp-home" id="comp-home-rpg">—</span>
+</div>
+<div class="stat-comparison-row" data-stat="hrpg">
+<span class="comp-value comp-away" id="comp-away-hrpg">—</span>
+<div class="comp-bar-container">
+<span class="comp-label">HR/G</span>
+<div class="comp-bar">
+<div class="comp-fill away" id="bar-away-hrpg" style="width:50%;"></div>
+<div class="comp-fill home" id="bar-home-hrpg" style="width:50%;"></div>
+</div>
+</div>
+<span class="comp-value comp-home" id="comp-home-hrpg">—</span>
+</div>
+</div>
+</div>
+<!-- Recent Form -->
+<div class="analysis-card" id="recent-form">
+<h3>🔥 Forma Reciente (Últimos 10)</h3>
+<div id="form-data">
+<div class="form-team-row">
+<span class="form-team-label" id="form-away-label">Visitante</span>
+<div class="form-streak" id="form-away-streak">
+<!-- Dynamic: W/L badges for last 10 games -->
+</div>
+<span class="form-summary" id="form-away-summary">—</span>
+</div>
+<div class="form-team-row">
+<span class="form-team-label" id="form-home-label">Local</span>
+<div class="form-streak" id="form-home-streak">
+<!-- Dynamic: W/L badges for last 10 games -->
+</div>
+<span class="form-summary" id="form-home-summary">—</span>
+</div>
+<div class="form-runs-section">
+<div class="form-runs-block">
+<span class="form-runs-label">Carreras Anotadas (Últ. 10)</span>
+<div class="form-runs-row">
+<span class="form-runs-team" id="form-away-rs-label">Away</span>
+<span class="form-runs-value" id="form-away-rs">—</span>
+</div>
+<div class="form-runs-row">
+<span class="form-runs-team" id="form-home-rs-label">Home</span>
+<span class="form-runs-value" id="form-home-rs">—</span>
+</div>
+</div>
+<div class="form-runs-block">
+<span class="form-runs-label">Carreras Permitidas (Últ. 10)</span>
+<div class="form-runs-row">
+<span class="form-runs-team" id="form-away-ra-label">Away</span>
+<span class="form-runs-value" id="form-away-ra">—</span>
+</div>
+<div class="form-runs-row">
+<span class="form-runs-team" id="form-home-ra-label">Home</span>
+<span class="form-runs-value" id="form-home-ra">—</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Bullpen Status -->
+<div class="analysis-card" id="bullpen-status">
+<h3>💪 Estado del Bullpen</h3>
+<div id="bullpen-data">
+<div class="bullpen-team-section">
+<h4 class="bullpen-team-title" id="bullpen-away-title">Visitante</h4>
+<div class="bullpen-stats-row">
+<div class="bullpen-stat">
+<span class="stat-label">ERA Bullpen</span>
+<span class="stat-value" id="bp-away-era">—</span>
+</div>
+<div class="bullpen-stat">
+<span class="stat-label">IP Últimos 3 días</span>
+<span class="stat-value" id="bp-away-ip3">—</span>
+</div>
+<div class="bullpen-stat">
+<span class="stat-label">Disponibilidad</span>
+<div class="availability-gauge" id="bp-away-gauge">
+<div class="gauge-fill" id="bp-away-gauge-fill" style="width:70%;"></div>
+</div>
+</div>
+</div>
+</div>
+<div class="bullpen-team-section">
+<h4 class="bullpen-team-title" id="bullpen-home-title">Local</h4>
+<div class="bullpen-stats-row">
+<div class="bullpen-stat">
+<span class="stat-label">ERA Bullpen</span>
+<span class="stat-value" id="bp-home-era">—</span>
+</div>
+<div class="bullpen-stat">
+<span class="stat-label">IP Últimos 3 días</span>
+<span class="stat-value" id="bp-home-ip3">—</span>
+</div>
+<div class="bullpen-stat">
+<span class="stat-label">Disponibilidad</span>
+<div class="availability-gauge" id="bp-home-gauge">
+<div class="gauge-fill" id="bp-home-gauge-fill" style="width:70%;"></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- ════════════════════════════════════════ -->
+<!-- TAB: Models                              -->
+<!-- ════════════════════════════════════════ -->
+<div class="tab-panel" id="tab-models">
+<!-- Composite Result -->
+<div class="model-hero-card" id="composite-result">
+<h3>🎯 Predicción Compuesta</h3>
+<div id="composite-data">
+<div id="composite-probability">
+<div class="composite-team" id="composite-away">
+<span class="composite-team-name" id="comp-away-name">Away</span>
+<span class="composite-team-prob" id="comp-away-prob">—%</span>
+</div>
+<div class="composite-vs-ring">
+<svg height="120" id="composite-ring" viewbox="0 0 120 120" width="120">
+<circle cx="60" cy="60" fill="none" r="52" stroke="rgba(255,255,255,0.1)" stroke-width="8"></circle>
+<circle cx="60" cy="60" fill="none" id="ring-away" r="52" stroke="var(--accent-blue)" stroke-dasharray="326.73" stroke-dashoffset="163" stroke-linecap="round" stroke-width="8" transform="rotate(-90 60 60)"></circle>
+<circle cx="60" cy="60" fill="none" id="ring-home" r="52" stroke="var(--accent-green)" stroke-dasharray="326.73" stroke-dashoffset="163" stroke-linecap="round" stroke-width="8" transform="rotate(90 60 60)"></circle>
+<text dominant-baseline="central" fill="white" font-size="14" font-weight="700" text-anchor="middle" x="60" y="60">VS</text>
+</svg>
+</div>
+<div class="composite-team" id="composite-home">
+<span class="composite-team-name" id="comp-home-name">Home</span>
+<span class="composite-team-prob" id="comp-home-prob">—%</span>
+</div>
+</div>
+<div id="composite-confidence">
+<span class="confidence-label">Confianza</span>
+<div class="confidence-meter">
+<div class="confidence-fill" id="comp-confidence-fill" style="width:0%;"></div>
+</div>
+<span class="confidence-value" id="comp-confidence-val">—</span>
+</div>
+</div>
+</div>
+<!-- Individual Models -->
+<div id="models-grid">
+<!-- Elo Model -->
+<div class="model-card model-elo" id="elo-model">
+<div class="model-card-header">
+<h3>📊 Modelo Elo</h3>
+<span class="model-badge elo">ELO</span>
+</div>
+<div class="model-result">
+<div class="model-ratings">
+<div class="rating-item">
+<span class="rating-label" id="elo-away-label">Away</span>
+<span class="rating-value" id="elo-away-rating">—</span>
+</div>
+<div class="rating-item">
+<span class="rating-label" id="elo-home-label">Home</span>
+<span class="rating-value" id="elo-home-rating">—</span>
+</div>
+</div>
+<div class="model-prob-display">
+<div class="model-prob-bar">
+<div class="model-prob-fill away" id="elo-prob-away" style="width:50%;">
+<span id="elo-prob-away-val">50%</span>
+</div>
+<div class="model-prob-fill home" id="elo-prob-home" style="width:50%;">
+<span id="elo-prob-home-val">50%</span>
+</div>
+</div>
+</div>
+<div class="model-delta">
+<span class="delta-label">Delta Elo</span>
+<span class="delta-value" id="elo-delta">—</span>
+</div>
+</div>
+</div>
+<!-- Poisson Model -->
+<div class="model-card model-poisson" id="poisson-model">
+<div class="model-card-header">
+<h3>📈 Modelo Poisson</h3>
+<span class="model-badge poisson">POISSON</span>
+</div>
+<div class="model-result">
+<div class="expected-runs">
+<div class="expected-run-item">
+<span class="er-label" id="poisson-away-label">Away</span>
+<span class="er-value" id="poisson-away-runs">—</span>
+<span class="er-suffix">carreras esperadas</span>
+</div>
+<div class="expected-run-item">
+<span class="er-label" id="poisson-home-label">Home</span>
+<span class="er-value" id="poisson-home-runs">—</span>
+<span class="er-suffix">carreras esperadas</span>
+</div>
+</div>
+<div class="model-prob-display">
+<div class="model-prob-bar">
+<div class="model-prob-fill away" id="poisson-prob-away" style="width:50%;">
+<span id="poisson-prob-away-val">50%</span>
+</div>
+<div class="model-prob-fill home" id="poisson-prob-home" style="width:50%;">
+<span id="poisson-prob-home-val">50%</span>
+</div>
+</div>
+</div>
+</div>
+<div id="poisson-distribution">
+<h4>Distribución de Marcadores</h4>
+<div class="score-distribution-grid" id="poisson-grid">
+<!-- Dynamic: 10x10 grid of score probabilities -->
+<!-- Header row and column rendered by JS -->
+</div>
+</div>
+</div>
+<!-- Logistic Model -->
+<div class="model-card model-logistic" id="logistic-model">
+<div class="model-card-header">
+<h3>🧠 Modelo Logístico</h3>
+<span class="model-badge logistic">LOGÍSTICO</span>
+</div>
+<div class="model-result">
+<div class="model-prob-display">
+<div class="model-prob-bar">
+<div class="model-prob-fill away" id="logistic-prob-away" style="width:50%;">
+<span id="logistic-prob-away-val">50%</span>
+</div>
+<div class="model-prob-fill home" id="logistic-prob-home" style="width:50%;">
+<span id="logistic-prob-home-val">50%</span>
+</div>
+</div>
+</div>
+</div>
+<div id="factor-breakdown">
+<h4>Desglose de Factores</h4>
+<div id="factors-list">
+<!-- Dynamic: factor rows rendered by JS -->
+<!-- Example:
+                  <div class="factor-row">
+                    <span class="factor-name">Pitcheo Abridor</span>
+                    <div class="factor-bar-container">
+                      <div class="factor-bar">
+                        <div class="factor-fill" style="width:75%;"></div>
+                      </div>
+                    </div>
+                    <span class="factor-weight">30%</span>
+                    <span class="factor-impact positive">+12.3%</span>
+                  </div>
+                  -->
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- ════════════════════════════════════════ -->
+<!-- TAB: Bets                                -->
+<!-- ════════════════════════════════════════ -->
+<div class="tab-panel" id="tab-bets">
+<!-- Bet Recommendations Grid -->
+<div id="bets-grid">
+<!-- Each bet card rendered by JS. Structure: -->
+<!--
+            <div class="bet-card" data-bet-type="ml">
+              <div class="bet-card-header">
+                <span class="bet-type-label">Money Line</span>
+                <span class="bet-type-icon">💰</span>
+              </div>
+              <div class="bet-recommended-side">
+                <span class="rec-team">NYY</span>
+                <span class="rec-odds">-130</span>
+              </div>
+              <div class="bet-metrics">
+                <div class="bet-metric">
+                  <span class="bm-label">Prob. Modelo</span>
+                  <span class="bm-value">58.2%</span>
+                </div>
+                <div class="bet-metric">
+                  <span class="bm-label">Prob. Mercado</span>
+                  <span class="bm-value">56.5%</span>
+                </div>
+                <div class="bet-metric edge">
+                  <span class="bm-label">Edge</span>
+                  <span class="bm-value positive">+1.7%</span>
+                </div>
+                <div class="bet-metric">
+                  <span class="bm-label">EV</span>
+                  <span class="bm-value positive">+$3.40</span>
+                </div>
+                <div class="bet-metric">
+                  <span class="bm-label">Kelly</span>
+                  <span class="bm-value">2.1%</span>
+                </div>
+              </div>
+              <div class="bet-confidence-stars">
+                ★★★☆☆
+              </div>
+            </div>
+            -->
+<!-- Placeholder bet type cards (populated by JS) -->
+<div class="bet-card-placeholder" id="bet-ml">
+<div class="bet-card-header"><span class="bet-type-label">Ganador (Moneyline)</span><span class="bet-type-icon">💰</span></div>
+<div class="bet-card-body skeleton-shimmer"></div>
+</div>
+<div class="bet-card-placeholder" id="bet-ou">
+<div class="bet-card-header"><span class="bet-type-label">Altas/Bajas (Over/Under)</span><span class="bet-type-icon">📊</span></div>
+<div class="bet-card-body skeleton-shimmer"></div>
+</div>
+<div class="bet-card-placeholder" id="bet-rl">
+<div class="bet-card-header"><span class="bet-type-label">Línea de Carreras (Run Line)</span><span class="bet-type-icon">📏</span></div>
+<div class="bet-card-body skeleton-shimmer"></div>
+</div>
+<div class="bet-card-placeholder" id="bet-f5">
+<div class="bet-card-header"><span class="bet-type-label">Primeras 5 Entradas</span><span class="bet-type-icon">5️⃣</span></div>
+<div class="bet-card-body skeleton-shimmer"></div>
+</div>
+<div class="bet-card-placeholder" id="bet-nrfi">
+<div class="bet-card-header"><span class="bet-type-label">NRFI (1ra Ent. sin Carreras)</span><span class="bet-type-icon">🚫</span></div>
+<div class="bet-card-body skeleton-shimmer"></div>
+</div>
+<div class="bet-card-placeholder" id="bet-f1">
+<div class="bet-card-header"><span class="bet-type-label">1ra Entrada (Carreras)</span><span class="bet-type-icon">1️⃣</span></div>
+<div class="bet-card-body skeleton-shimmer"></div>
+</div>
+</div>
+<!-- EV Dashboard -->
+<div class="analysis-card" id="ev-dashboard">
+<h3>💰 Dashboard de Valor Esperado</h3>
+<div id="ev-chart">
+<div id="ev-bars-container">
+<!-- Dynamic: pairs of bars (Model Prob vs Market Implied Prob) for each bet type -->
+<!-- Rendered by JS -->
+</div>
+<div id="ev-legend">
+<span class="legend-item"><span class="legend-swatch model-swatch"></span> Prob. Modelo</span>
+<span class="legend-item"><span class="legend-swatch market-swatch"></span> Prob. Mercado</span>
+</div>
+</div>
+</div>
+<!-- Kelly Calculator -->
+<div class="analysis-card" id="kelly-section">
+<h3>📐 Calculadora Kelly</h3>
+<div id="kelly-calc">
+<div class="kelly-input-group">
+<label for="bankroll-input">Bankroll ($)</label>
+<input id="bankroll-input" min="0" placeholder="1000" step="100" type="number" value="1000"/>
+</div>
+<div id="kelly-results">
+<!-- Dynamic: recommended bet sizes for each bet type -->
+<!-- Example:
+                <div class="kelly-row">
+                  <span class="kelly-bet-type">ML NYY</span>
+                  <span class="kelly-fraction">2.1%</span>
+                  <span class="kelly-amount">$21.00</span>
+                </div>
+                -->
+</div>
+</div>
+</div>
+</div>
+<!-- ════════════════════════════════════════ -->
+<!-- TAB: Live                                -->
+<!-- ════════════════════════════════════════ -->
+<div class="tab-panel" id="tab-live">
+<div class="analysis-card" id="live-monitor">
+<h3>🔴 Monitor en Tiempo Real</h3>
+<!-- Not Started Placeholder -->
+<div class="live-placeholder" id="live-not-started">
+<div class="live-placeholder-icon">⏳</div>
+<p>El juego aún no ha comenzado</p>
+<p class="live-placeholder-sub">Los datos en vivo aparecerán cuando inicie el partido</p>
+</div>
+<!-- Live Data (shown when game is in progress) -->
+<div id="live-data" style="display:none;">
+<!-- Big Score Display -->
+<div id="live-score-display">
+<div class="live-team-score" id="live-away-block">
+<span class="live-team-abbr" id="live-away-abbr">AWY</span>
+<span class="live-team-runs" id="live-away-runs">0</span>
+</div>
+<div class="live-inning-info">
+<span id="live-inning-text">Top 1st</span>
+<span class="live-outs" id="live-outs">0 Outs</span>
+<div class="bases-diamond" id="live-bases">
+<div class="base base-second" id="base-2"></div>
+<div class="base base-third" id="base-3"></div>
+<div class="base base-first" id="base-1"></div>
+<div class="base base-home"></div>
+</div>
+</div>
+<div class="live-team-score" id="live-home-block">
+<span class="live-team-abbr" id="live-home-abbr">HME</span>
+<span class="live-team-runs" id="live-home-runs">0</span>
+</div>
+</div>
+<!-- Inning Tracker -->
+<div id="live-inning-tracker">
+<table id="linescore-table">
+<thead>
+<tr>
+<th></th>
+<th>1</th><th>2</th><th>3</th><th>4</th><th>5</th>
+<th>6</th><th>7</th><th>8</th><th>9</th>
+<th class="linescore-total">R</th>
+<th class="linescore-total">H</th>
+<th class="linescore-total">E</th>
+</tr>
+</thead>
+<tbody>
+<tr id="linescore-away">
+<td id="ls-away-name">AWY</td>
+<td>-</td><td>-</td><td>-</td><td>-</td><td>-</td>
+<td>-</td><td>-</td><td>-</td><td>-</td>
+<td class="linescore-total" id="ls-away-r">0</td>
+<td class="linescore-total" id="ls-away-h">0</td>
+<td class="linescore-total" id="ls-away-e">0</td>
+</tr>
+<tr id="linescore-home">
+<td id="ls-home-name">HME</td>
+<td>-</td><td>-</td><td>-</td><td>-</td><td>-</td>
+<td>-</td><td>-</td><td>-</td><td>-</td>
+<td class="linescore-total" id="ls-home-r">0</td>
+<td class="linescore-total" id="ls-home-h">0</td>
+<td class="linescore-total" id="ls-home-e">0</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Win Probability Bar -->
+<div id="win-probability-section">
+<h4>Probabilidad de Victoria</h4>
+<div id="win-probability-bar">
+<div class="wp-fill away" id="wp-away" style="width:50%;">
+<span id="wp-away-val">50%</span>
+</div>
+<div class="wp-fill home" id="wp-home" style="width:50%;">
+<span id="wp-home-val">50%</span>
+</div>
+</div>
+</div>
+<!-- Cash Out Advisor -->
+<div id="cash-out-advisor">
+<h4>💸 Asesor de Cash Out</h4>
+<div id="cash-out-alerts">
+<!-- Dynamic: color-coded alert cards -->
+<!-- Example:
+                  <div class="cash-out-alert alert-green">
+                    <span class="alert-icon">✅</span>
+                    <span class="alert-text">ML NYY en buen camino — mantener apuesta</span>
+                  </div>
+                  -->
+</div>
+</div>
+<!-- Live Momentum -->
+<div id="live-momentum">
+<h4>📈 Indicador de Momentum</h4>
+<div id="momentum-bar-container">
+<span class="momentum-label" id="momentum-away-label">Away</span>
+<div class="momentum-bar">
+<div class="momentum-fill" id="momentum-fill" style="width:50%; margin-left:0;"></div>
+<div class="momentum-center-mark"></div>
+</div>
+<span class="momentum-label" id="momentum-home-label">Home</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- ════════════════════════════════════════ -->
+<!-- TAB: H2H                                -->
+<!-- ════════════════════════════════════════ -->
+<div class="tab-panel" id="tab-h2h">
+<div class="analysis-card" id="h2h-history">
+<h3>⚔️ Historial Head-to-Head</h3>
+<div id="h2h-record">
+<div class="h2h-record-display">
+<span class="h2h-team" id="h2h-away-team">Away</span>
+<span class="h2h-wins" id="h2h-away-wins">0</span>
+<span class="h2h-dash">—</span>
+<span class="h2h-wins" id="h2h-home-wins">0</span>
+<span class="h2h-team" id="h2h-home-team">Home</span>
+</div>
+<p class="h2h-season-label">Serie de temporada</p>
+</div>
+<div id="h2h-games">
+<!-- Dynamic: list of previous matchups -->
+<!-- Example:
+              <div class="h2h-game-row">
+                <span class="h2h-date">Jun 10</span>
+                <span class="h2h-score">NYY 5 - 3 BOS</span>
+                <span class="h2h-winner away">NYY</span>
+              </div>
+              -->
+</div>
+<div id="h2h-stats">
+<!-- Dynamic: aggregate stats in the matchup -->
+</div>
+</div>
+<div class="analysis-card" id="h2h-runs">
+<h3>📊 Tendencia de Carreras H2H</h3>
+<div id="h2h-runs-chart">
+<!-- Dynamic: bar chart of runs scored in previous meetings -->
+<!-- Rendered by JS using divs or canvas -->
+</div>
+</div>
+</div>
+</div>
+</section></div></main>
+<!-- ═══════════════════════════════════════════ -->
+<!-- AI BOT UI                                   -->
+<!-- ═══════════════════════════════════════════ -->
+<button id="ai-fab" class="ai-fab" onclick="window.UI && window.UI.openAiBot()">
+  <span class="ai-fab-icon">✨</span>
+  <span class="ai-fab-text">Consultar IA</span>
+</button>
+
+<div id="ai-modal" class="modal-overlay" style="display:none;">
+  <div class="modal-content ai-modal-content">
+    <div class="modal-header">
+      <h2 id="ai-modal-title">✨ Asesor IA</h2>
+      <button class="close-btn" onclick="document.getElementById('ai-modal').style.display='none'">×</button>
+    </div>
+    
+    <!-- Config View (API Key) -->
+    <div id="ai-config-view" style="display:none;">
+      <p class="ai-desc">Para usar el Asesor de IA privado sin costo de servidores, ingresa tu clave API gratuita de Google Gemini (AI Studio).</p>
+      <input type="password" id="ai-api-key-input" class="glass-input" placeholder="AIzaSy...">
+      <button class="btn-primary" onclick="window.UI && window.UI.saveAiKey()">Guardar y Conectar</button>
+      <p class="ai-disclaimer">Tu clave se guarda localmente en tu navegador y no se envía a ningún servidor de terceros.</p>
+    </div>
+
+    <!-- Chat View -->
+    <div id="ai-chat-view" style="display:none;">
+      <div id="ai-chat-output" class="ai-chat-output"></div>
+      <button id="ai-ask-btn" class="btn-primary" onclick="window.UI && window.UI.askAiBot()">
+        Pedir Análisis del Día
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- FOOTER                                      -->
+<!-- ═══════════════════════════════════════════ -->
+<footer id="app-footer">
+<p>MLBET © 2026 | Datos: MLB Stats API &amp; The Odds API</p>
+<p class="disclaimer">⚠️ Solo con fines informativos. Apuesta responsablemente.</p>
+</footer>
+<!-- ═══════════════════════════════════════════ -->
+<!-- Scripts                                     -->
+<!-- ═══════════════════════════════════════════ -->
+<script type="module" src="js/firebase-db.js"></script>
+<script src="js/api.js?v=7"></script>
+<script src="js/models.js?v=9"></script>
+<script src="js/ai-bot.js?v=5"></script>
+<script src="js/recommendations.js?v=38"></script>
+<script src="js/history.js?v=40"></script>
+<script src="js/ui.js?v=28"></script>
+<script src="js/app.js?v=32"></script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').then(registration => {
+        console.log('ServiceWorker registration successful with scope: ', registration.scope);
+      }, err => {
+        console.log('ServiceWorker registration failed: ', err);
+      });
+    });
+  }
+</script>
+</body>
+</html>

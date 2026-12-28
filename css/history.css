@@ -1,0 +1,166 @@
+/* history.css */
+
+.graded-card {
+  position: relative;
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  margin-bottom: 16px;
+  background: var(--surface-light);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  overflow: hidden;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.graded-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 6px;
+}
+
+.graded-card.won {
+  background: linear-gradient(145deg, rgba(34,197,94,0.05), rgba(34,197,94,0.02));
+  border-color: rgba(34, 197, 94, 0.2);
+  box-shadow: 0 8px 24px rgba(34, 197, 94, 0.08);
+}
+
+.graded-card.won::before {
+  background: var(--accent-green);
+  box-shadow: 0 0 10px var(--accent-green);
+}
+
+.graded-card.lost {
+  background: linear-gradient(145deg, rgba(239,68,68,0.05), rgba(239,68,68,0.02));
+  border-color: rgba(239, 68, 68, 0.2);
+}
+
+.graded-card.lost::before {
+  background: var(--accent-red);
+}
+
+.graded-card:hover {
+  transform: translateY(-2px);
+  background: var(--surface-hover);
+}
+
+.graded-badge {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-weight: 800;
+  font-size: 0.75rem;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.graded-card.won .graded-badge {
+  background: rgba(34, 197, 94, 0.15);
+  color: var(--accent-green);
+  border: 1px solid rgba(34, 197, 94, 0.3);
+}
+
+.graded-card.lost .graded-badge {
+  background: rgba(239, 68, 68, 0.15);
+  color: var(--accent-red);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.graded-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.graded-icon {
+  font-size: 1.5rem;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
+}
+
+.graded-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.graded-subtitle {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.graded-body {
+  background: rgba(0,0,0,0.2);
+  border-radius: 8px;
+  padding: 12px;
+  border: 1px solid rgba(255,255,255,0.05);
+}
+
+.graded-leg {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+.graded-leg:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.graded-leg-teams {
+  font-weight: 600;
+  color: var(--text-primary);
+  font-size: 0.9rem;
+}
+
+.graded-leg-pick {
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  margin-top: 2px;
+}
+
+.graded-leg-odds {
+  font-family: var(--font-mono);
+  color: var(--accent-blue);
+  font-weight: 600;
+  font-size: 0.85rem;
+  background: rgba(77,159,255,0.1);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+/* History Tabs */
+.history-tabs {
+  display: flex;
+  background: rgba(0,0,0,0.2);
+  border-radius: var(--radius-lg);
+  padding: 4px;
+  margin-bottom: 24px;
+}
+.history-tab {
+  flex: 1;
+  padding: 12px;
+  text-align: center;
+  font-weight: 700;
+  color: var(--text-secondary);
+  cursor: pointer;
+  border-radius: calc(var(--radius-lg) - 4px);
+  transition: all 0.3s;
+}
+.history-tab.active {
+  background: var(--surface-light);
+  color: var(--text-primary);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+}
+.history-tab:hover:not(.active) {
+  background: rgba(255,255,255,0.05);
+}
